@@ -19,6 +19,7 @@ public sealed class MarkingServer : IMarkingServer
     private readonly ConcurrentDictionary<Task, byte> _connections;
     private Task _acceptLoop = Task.CompletedTask;
     private int _started;
+    private int _disposed;
 
     public MarkingServer(IOptions<MarkingServerOptions> options, IMarkingCodeProtocol protocol, IMarkingCodeGenerator generator)
     {
@@ -37,7 +38,7 @@ public sealed class MarkingServer : IMarkingServer
 
     public void Start()
     {
-        ObjectDisposedException.ThrowIf(_shutdown.IsCancellationRequested, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
         if (Interlocked.Exchange(ref _started, 1) == 1)
             throw new InvalidOperationException("Server is already started.");
 
@@ -102,7 +103,7 @@ public sealed class MarkingServer : IMarkingServer
 
     public async ValueTask DisposeAsync()
     {
-        if (_shutdown.IsCancellationRequested) return;
+        if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
 
         await _shutdown.CancelAsync();
         _listener.Stop();
