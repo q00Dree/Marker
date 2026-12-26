@@ -26,12 +26,12 @@ public sealed class PipeMarkingCodeReader : IMarkingCodeReader
 
     public async Task<string?> ReadAsync(CancellationToken ct)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
+        ObjectDisposedException.ThrowIf(IsDisposed, this);
 
         await _gate.WaitAsync(ct);
         try
         {
-            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
 
             return await ReadLineAsync(ct);
         }
@@ -123,6 +123,7 @@ public sealed class PipeMarkingCodeReader : IMarkingCodeReader
 
     #region Disposable
     private int _disposed;
+    private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
     public async ValueTask DisposeAsync()
     {
